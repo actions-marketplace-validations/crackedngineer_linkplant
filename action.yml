@@ -1,0 +1,121 @@
+name: 'LinkPlant Action'
+description: 'Effortlessly create and deploy your own one-link website on GitHub'
+author: 'crackedngineer'
+
+branding:
+  icon: 'user'
+  color: 'purple'
+
+inputs:
+  config-file:
+    description: 'Path to YAML configuration file'
+    required: false
+    default: 'linkplant.config.yml'
+  
+  output-dir:
+    description: 'Output directory for generated files'
+    required: false
+    default: 'dist'
+  
+  python-version:
+    description: 'Python version to use'
+    required: false
+    default: '3.11'
+  
+  generate-sitemap:
+    description: 'Generate sitemap.xml'
+    required: false
+    default: 'true'
+  
+  generate-rss:
+    description: 'Generate RSS feed'
+    required: false
+    default: 'true'
+  
+  generate-robots:
+    description: 'Generate robots.txt'
+    required: false
+    default: 'true'
+
+outputs:
+  html-file:
+    description: 'Path to generated HTML file'
+    value: ${{ steps.build.outputs.html-file }}
+  
+  build-status:
+    description: 'Build status (success/failure)'
+    value: ${{ steps.build.outputs.status }}
+  
+  output-directory:
+    description: 'Directory containing all generated files'
+    value: ${{ steps.build.outputs.output-dir }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Validate inputs
+      shell: bash
+      run: |
+        if [ ! -f "${{ inputs.config-file }}" ]; then
+          echo "❌ Error: Config file '${{ inputs.config-file }}' not found"
+          exit 1
+        fi
+        echo "✅ Config file found: ${{ inputs.config-file }}"
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: 'pip'
+    
+    - name: Install dependencies
+      shell: bash
+      run: |
+        echo "📦 Installing dependencies..."
+        pip install -r requirements.txt
+        echo "✅ Dependencies installed"
+    
+    # - name: Download generator script
+    #   shell: bash
+    #   run: |
+    #     echo "⬇️ Downloading generator script..."
+    #     curl -sSL https://raw.githubusercontent.com/yourusername/profile-generator/main/build.py -o /tmp/build.py
+    #     echo "✅ Generator script downloaded"
+    
+    - name: Generate HTML
+      id: build
+      shell: bash
+      env:
+        CONFIG_FILE: ${{ inputs.config-file }}
+        OUTPUT_DIR: ${{ inputs.output-dir }}
+        GEN_SITEMAP: ${{ inputs.generate-sitemap }}
+        GEN_RSS: ${{ inputs.generate-rss }}
+        GEN_ROBOTS: ${{ inputs.generate-robots }}
+      run: |
+        echo "🔨 Building profile page..."
+        
+        # Create output directory
+        mkdir -p "$OUTPUT_DIR"
+        
+        # Run generator
+        python /tmp/build.py
+        
+        # Set outputs
+        echo "html-file=$OUTPUT_DIR/index.html" >> $GITHUB_OUTPUT
+        echo "output-dir=$OUTPUT_DIR" >> $GITHUB_OUTPUT
+        echo "status=success" >> $GITHUB_OUTPUT
+        
+        echo "✅ Build complete!"
+        echo "📄 Generated files:"
+        ls -lh "$OUTPUT_DIR"
+    
+    - name: Validate output
+      shell: bash
+      run: |
+        if [ -f "${{ inputs.output-dir }}/index.html" ]; then
+          SIZE=$(stat -f%z "${{ inputs.output-dir }}/index.html" 2>/dev/null || stat -c%s "${{ inputs.output-dir }}/index.html")
+          echo "✅ HTML file generated (${SIZE} bytes)"
+        else
+          echo "❌ Error: HTML file not generated"
+          exit 1
+        fi
