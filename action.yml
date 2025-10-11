@@ -83,6 +83,7 @@ runs:
         GEN_SITEMAP: ${{ inputs.generate-sitemap }}
         GEN_RSS: ${{ inputs.generate-rss }}
         GEN_ROBOTS: ${{ inputs.generate-robots }}
+        GITHUB_ACTION_PATH: ${{ github.action_path }}
       run: |
         echo "🔨 Building profile page..."
         
