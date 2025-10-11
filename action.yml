@@ -72,7 +72,7 @@ runs:
       shell: bash
       run: |
         echo "📦 Installing dependencies..."
-        pip install -r requirements.txt
+        pip install -r ${{ github.action_path }}/requirements.txt
         echo "✅ Dependencies installed"
     
     # - name: Download generator script
@@ -98,7 +98,7 @@ runs:
         mkdir -p "$OUTPUT_DIR"
         
         # Run generator
-        python /tmp/build.py
+        python ${{ github.action_path }}/build.py
         
         # Set outputs
         echo "html-file=$OUTPUT_DIR/index.html" >> $GITHUB_OUTPUT
