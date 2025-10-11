@@ -179,6 +179,29 @@ def main():
     dist_dir.mkdir(exist_ok=True, parents=True)
     log(f"✅ Created output directory: {OUTPUT_DIR}", "SUCCESS")
 
+    # Copy images folder from action repository
+    log("🖼️  Copying images folder from action repository...", "INFO")
+
+    source_images = Path("images")
+    dest_images = dist_dir / "images"
+
+    if source_images.exists() and source_images.is_dir():
+        # Remove existing images folder if it exists
+        if dest_images.exists():
+            import shutil
+            shutil.rmtree(dest_images)
+        
+        # Copy images folder
+        import shutil
+        shutil.copytree(source_images, dest_images)
+        
+        # Count images copied
+        image_files = [f for f in dest_images.iterdir() if f.is_file()]
+        log(f"✅ Copied {len(image_files)} images from action repo to {dest_images}", "SUCCESS")
+    else:
+        log(f"⚠️  Images folder not found: {source_images}", "WARNING")
+        
+
     # Generate HTML
     log("🔨 Generating HTML...", "INFO")
     html_content = generate_html(data)
